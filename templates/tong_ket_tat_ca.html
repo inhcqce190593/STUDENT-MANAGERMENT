@@ -52,6 +52,7 @@
             color: white;
             transition: left 0.3s ease;
             z-index: 1000;
+            overflow-y: auto;
         }
 
         .sidebar.active {
@@ -69,6 +70,10 @@
 
         .sidebar .logo i {
             margin-right: 0.5rem;
+        }
+
+        .sidebar .nav-links {
+            padding: 1rem;
         }
 
         .sidebar .nav-links a {
@@ -89,6 +94,8 @@
 
         .sidebar .nav-links a i {
             margin-right: 0.75rem;
+            width: 20px;
+            text-align: center;
         }
 
         .container {
@@ -155,6 +162,7 @@
             background-color: var(--card-bg);
             border-radius: 0.5rem;
             overflow: hidden;
+            box-shadow: 0 0 0 1px var(--border);
         }
 
         th, td {
@@ -167,6 +175,8 @@
             background-color: #f8fafc;
             color: var(--primary);
             font-weight: 600;
+            position: sticky;
+            top: 0;
         }
 
         tr:last-child td {
@@ -196,9 +206,116 @@
             font-size: 1rem;
         }
 
+        .filter-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            align-items: flex-end;
+        }
+
+        .filter-item {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            margin: auto;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+            box-shadow: var(--shadow);
+            animation: modalFadeIn 0.3s;
+        }
+
+        .close-button {
+            color: #aaa;
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-button:hover {
+            color: var(--text);
+        }
+
+        /* Flash messages */
+        .flash-messages {
+            margin-bottom: 1.5rem;
+        }
+
+        .flash-message {
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .flash-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+
+        .flash-error {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border-left: 4px solid #ef4444;
+        }
+
+        .flash-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .flash-info {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .flash-message i {
+            margin-right: 0.5rem;
+        }
+
+        /* Table container for responsive scrolling */
+        .table-container {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border-radius: 0.5rem;
+            box-shadow: 0 0 0 1px var(--border);
+        }
+
         @keyframes slideIn {
             from { transform: translateY(-20px); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         @media (min-width: 1024px) {
@@ -210,6 +327,12 @@
             }
             .main-content {
                 margin-left: 260px;
+            }
+        }
+
+        @media (max-width: 1023px) {
+            .main-content {
+                width: 100%;
             }
         }
 
@@ -230,6 +353,45 @@
             .button {
                 padding: 0.5rem 1rem;
                 font-size: 0.9rem;
+            }
+            .filter-form {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .filter-item {
+                min-width: 100%;
+            }
+            .modal-content {
+                padding: 1.5rem;
+                width: 95%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 1rem;
+            }
+            .container {
+                padding: 1rem;
+                margin: 0.5rem;
+            }
+            .sidebar {
+                width: 220px;
+                left: -220px;
+            }
+            .sidebar .logo {
+                font-size: 1.2rem;
+                padding: 1rem;
+            }
+            .sidebar .nav-links a {
+                padding: 0.5rem;
+                font-size: 0.9rem;
+            }
+            table {
+                font-size: 0.8rem;
+            }
+            th, td {
+                padding: 0.4rem;
             }
         }
     </style>
@@ -266,84 +428,104 @@
     <!-- Main Content -->
     <div class="main-content">
         <div class="container">
-   
+            <!-- Flash Messages -->
             {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-            <div class="mb-4">
+            <div class="flash-messages">
                 {% for category, message in messages %}
-                <p class="text-{{ category }}-600">{{ message | safe }}</p>
+                <div class="flash-message flash-{{ category }}">
+                    <i class="fas 
+                        {% if category == 'success' %}fa-check-circle{% endif %}
+                        {% if category == 'error' %}fa-exclamation-circle{% endif %}
+                        {% if category == 'warning' %}fa-exclamation-triangle{% endif %}
+                        {% if category == 'info' %}fa-info-circle{% endif %}
+                    "></i>
+                    {{ message | safe }}
+                </div>
                 {% endfor %}
             </div>
             {% endif %}
             {% endwith %}
-            <form class="flex space-x-4 mb-4">
-                <div>
-                    <label>Chọn tuần:</label>
-                    <select name="tuan" id="tuanSelect">
+            
+            <form class="filter-form">
+                <div class="filter-item">
+                    <label for="tuanSelect">Chọn tuần:</label>
+                    <select name="tuan" id="tuanSelect" class="w-full p-2 border rounded">
                         <option value="">-- Tất cả tuần --</option>
                         {% for week in available_weeks %}
                         <option value="{{ week }}" {% if week == selected_tuan and not view_all %}selected{% endif %}>Tuần {{ week }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                <div>
-                    <label>Chọn khối:</label>
-                    <select name="khoi" id="khoiSelect">
+                <div class="filter-item">
+                    <label for="khoiSelect">Chọn khối:</label>
+                    <select name="khoi" id="khoiSelect" class="w-full p-2 border rounded">
                         <option value="">-- Tất cả khối --</option>
                         {% for block in available_khoi %}
                         <option value="{{ block }}" {% if block == selected_khoi %}selected{% endif %}>Khối {{ block }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                <div class="flex items-end">
-                    <button type="submit" class="button button-primary"><i class="fas fa-eye"></i> Xem</button>
+                <div class="filter-item">
+                    <button type="submit" class="button button-primary w-full"><i class="fas fa-eye"></i> Xem</button>
                 </div>
-                <div class="flex items-end">
-                    <a href="{{ url_for('tong_ket_tat_ca', view_all='true') }}" class="button button-primary"><i class="fas fa-eye"></i> Xem tất cả</a>
+                <div class="filter-item">
+                    <a href="{{ url_for('tong_ket_tat_ca', view_all='true') }}" class="button button-primary w-full inline-flex justify-center"><i class="fas fa-eye"></i> Xem tất cả</a>
                 </div>
             </form>
+            
             {% if data %}
             <div class="flex justify-end mb-4">
                 <a href="{{ url_for('export_tong_ket_tat_ca', tuan=selected_tuan, view_all='true' if view_all else 'false') }}" class="button button-success"><i class="fas fa-file-excel"></i> Xuất Excel</a>
             </div>
-            <table>
-                <tr>
-                    <th>Tuần</th>
-                    <th>Khối</th>
-                    <th>Lớp</th>
-                    <th>Giờ A</th>
-                    <th>Giờ B</th>
-                    <th>Giờ C</th>
-                    <th>Giờ D</th>
-                    <th>Số Lượt Vi Phạm</th>
-                    <th>Nội Dung Vi Phạm</th>
-                    <th>Học Sinh Vi Phạm</th>
-                    <th>Tổng Điểm Học Tập</th>
-                    <th>Tổng Điểm Nội Quy</th>
-                    <th>Tổng Điểm Chung</th>
-                    <th>Xếp Hạng</th>
-                </tr>
-                {% for item in data %}
-                <tr>
-                    <td>{{ item.tuan }}</td>
-                    <td>{{ item.khoi }}</td>
-                    <td>{{ item.lop_truc }}</td>
-                    <td>{{ item.gio_a }}</td>
-                    <td>{{ item.gio_b }}</td>
-                    <td>{{ item.gio_c }}</td>
-                    <td>{{ item.gio_d }}</td>
-                    <td>{{ item.so_luot_vi_pham }}</td>
-                    <td>{{ item.noi_dung_vi_pham or 'Không có' }}</td>
-                    <td>{{ item.hoc_sinh_vi_pham or 'Không có' }}</td>
-                    <td>{{ item.tong_diem_hoc_tap }}</td>
-                    <td>{{ item.tong_diem_noi_quy }}</td>
-                    <td>{{ item.tong_diem_chung }}</td>
-                    <td>{{ item.xep_hang }}</td>
-                </tr>
-                {% endfor %}
-            </table>
+            
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tuần</th>
+                            <th>Khối</th>
+                            <th>Lớp</th>
+                            <th>Giờ A</th>
+                            <th>Giờ B</th>
+                            <th>Giờ C</th>
+                            <th>Giờ D</th>
+                            <th>Số Lượt Vi Phạm</th>
+                            <th>Nội Dung Vi Phạm</th>
+                            <th>Học Sinh Vi Phạm</th>
+                            <th>Tổng Điểm Học Tập</th>
+                            <th>Tổng Điểm Nội Quy</th>
+                            <th>Tổng Điểm Chung</th>
+                            <th>Xếp Hạng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in data %}
+                        <tr>
+                            <td>{{ item.tuan }}</td>
+                            <td>{{ item.khoi }}</td>
+                            <td>{{ item.lop_truc }}</td>
+                            <td>{{ item.gio_a }}</td>
+                            <td>{{ item.gio_b }}</td>
+                            <td>{{ item.gio_c }}</td>
+                            <td>{{ item.gio_d }}</td>
+                            <td>{{ item.so_luot_vi_pham }}</td>
+                            <td>{{ item.noi_dung_vi_pham or 'Không có' }}</td>
+                            <td>{{ item.hoc_sinh_vi_pham or 'Không có' }}</td>
+                            <td>{{ item.tong_diem_hoc_tap }}</td>
+                            <td>{{ item.tong_diem_noi_quy }}</td>
+                            <td>{{ item.tong_diem_chung }}</td>
+                            <td>{{ item.xep_hang }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% else %}
-            <p>Không có dữ liệu tổng kết cho tuần và khối đã chọn.</p>
+            <div class="text-center py-8 bg-gray-50 rounded-lg">
+                <i class="fas fa-inbox text-4xl text-gray-400 mb-4"></i>
+                <p class="text-gray-600">Không có dữ liệu tổng kết cho tuần và khối đã chọn.</p>
+            </div>
             {% endif %}
         </div>
     </div>
@@ -352,14 +534,16 @@
     <div id="profileModal" class="modal">
         <div class="modal-content">
             <span class="close-button" id="closeProfileModal">×</span>
-            <h3><i class="fas fa-user-circle"></i> Thông Tin Cá Nhân</h3>
+            <h3 class="text-xl font-semibold mb-4 flex items-center">
+                <i class="fas fa-user-circle mr-2"></i> Thông Tin Cá Nhân
+            </h3>
             <div class="user-info-modal space-y-4">
                 <p><strong class="text-blue-600">Tên người dùng:</strong> {{ session.get('username', 'N/A') }}</p>
                 <p><strong class="text-blue-600">Vai trò:</strong> {{ session.get('role', 'N/A') }}</p>
                 <p><strong class="text-blue-600">Lớp:</strong> {{ session.get('lop', 'Chưa gán') }}</p>
                 <p><strong class="text-blue-600">Tuần hiện tại:</strong> Tuần {{ session.get('tuan', 'Chưa gán') }}</p>
                 <p><strong class="text-blue-600">Lớp trực:</strong> {{ session.get('lop_truc', 'Chưa gán') }}</p>
-                <div class="flex justify-center">
+                <div class="flex justify-center mt-6">
                     <a href="#" class="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center hover:bg-blue-700 transition">
                         <i class="fas fa-edit mr-2"></i> Chỉnh sửa Profile
                     </a>
@@ -372,15 +556,25 @@
         // Sidebar toggle
         const sidebar = document.getElementById('sidebar');
         const menuToggle = document.getElementById('menuToggle');
-        menuToggle.addEventListener('click', () => {
-            sidebar.classList.toggle('active');
-        });
+        
+        if (menuToggle) {
+            menuToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                sidebar.classList.toggle('active');
+            });
+        }
 
         // Close sidebar when clicking outside on mobile
         document.addEventListener('click', (e) => {
-            if (window.innerWidth < 1024 && !sidebar.contains(e.target) && !menuToggle.contains(e.target)) {
+            if (window.innerWidth < 1024 && sidebar.classList.contains('active') && 
+                !sidebar.contains(e.target) && !menuToggle.contains(e.target)) {
                 sidebar.classList.remove('active');
             }
+        });
+
+        // Prevent sidebar close when clicking inside sidebar
+        sidebar.addEventListener('click', (e) => {
+            e.stopPropagation();
         });
 
         // Profile Modal handling
@@ -406,6 +600,18 @@
                 profileModal.style.display = 'none';
             }
         };
+
+        // Auto-hide flash messages after 5 seconds
+        setTimeout(() => {
+            const flashMessages = document.querySelectorAll('.flash-message');
+            flashMessages.forEach(message => {
+                message.style.opacity = '0';
+                message.style.transition = 'opacity 0.5s ease';
+                setTimeout(() => {
+                    message.remove();
+                }, 500);
+            });
+        }, 5000);
     </script>
 </body>
 </html>
